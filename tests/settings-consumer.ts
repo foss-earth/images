@@ -1,5 +1,5 @@
 import { createImageResourceParameters, IMAGE_RESOURCE_SECTION_TITLES } from "@foss-earth/images/settings";
-import { createSettingsRegistry, type DerivedDefault, type DeviceContext } from "@foss-earth/ui/settings";
+import { createSettingsRegistry, type DerivedDefault, type DeviceContext } from "@g-ai/3d-ui/settings";
 
 // The tiled owner supplies this policy in a concrete Earth composition. This
 // minimal consumer instead demonstrates an explicit host memory policy.

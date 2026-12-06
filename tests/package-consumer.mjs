@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 // The coordinator prepares every archive, including this package and the
 // compiler. This harness never packs/resolves source or ancestor dependencies.
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
-const required = { "@foss-earth/images": "0.1.0", "@foss-earth/ui": "0.1.0", "jpeg-js": "0.4.4", "typescript": "5.9.3", "@types/node": "24.12.4" };
+const required = { "@foss-earth/images": "0.1.0", "@g-ai/3d-ui": "0.1.0", "jpeg-js": "0.4.4", "typescript": "5.9.3", "@types/node": "24.12.4" };
 const closureName = process.env.IMAGES_CONSUMER_ARCHIVES;
 assert.ok(closureName, "IMAGES_CONSUMER_ARCHIVES must name a complete exact archive closure JSON; ancestor packing and IMAGES_UI_ARTIFACT are unsupported.");
 const closureFile = realpathSync(path.resolve(closureName));
@@ -134,7 +134,7 @@ function exportFiles(value) {
 }
 exportFiles(manifest.exports);
 writeFileSync(path.join(workspace, "guard-policy.json"), JSON.stringify({
-  pure: ["@foss-earth/images"], node: ["@foss-earth/images", "jpeg-js"], settings: ["@foss-earth/images", "@foss-earth/ui"], tools: [...installed.keys()],
+  pure: ["@foss-earth/images"], node: ["@foss-earth/images", "jpeg-js"], settings: ["@foss-earth/images", "@g-ai/3d-ui"], tools: [...installed.keys()],
 }, null, 2));
 for (const fixture of ["runtime-guard.mjs", "pure-consumer.mjs", "settings-runtime.mjs", "runtime-negative.mjs", "declaration-guard.mjs", "declaration-negative.mjs"]) {
   writeFileSync(path.join(workspace, fixture), readFileSync(path.join(root, "tests", "consumer", fixture)));
@@ -151,7 +151,7 @@ writeFileSync(path.join(output, "outside.mjs"), "export const fixture=true;\n");
 writeFileSync(path.join(output, "outside-types.d.ts"), "export declare const fixture: unique symbol;\n");
 symlinkSync(path.join(output, "outside.mjs"), path.join(workspace, "escape.mjs"));
 symlinkSync(path.join(output, "outside-types.d.ts"), path.join(workspace, "escape.d.ts"));
-for (const name of ["@foss-earth/ui", "@foss-earth/engine", "react", "jpeg-js"]) {
+for (const name of ["@g-ai/3d-ui", "@foss-earth/engine", "react", "jpeg-js"]) {
   const directory = path.join(workspace, "control", "node_modules", name); mkdirSync(directory, { recursive: true });
   writeFileSync(path.join(directory, "probe.mjs"), "export const fixture=true;\n");
   writeFileSync(path.join(directory, "probe.d.ts"), "export declare const fixture: true;\n");
@@ -169,7 +169,7 @@ for (const match of trace.matchAll(/successfully resolved to '([^']+)'/g)) confi
 guarded("declaration-guard.mjs", "declaration-closure.log", "tools");
 writeFileSync(path.join(workspace, "negative-direct.ts"), '/// <reference path="../outside-types.d.ts" />\n');
 writeFileSync(path.join(workspace, "negative-symlink.ts"), 'export * from "./escape.js";\n');
-writeFileSync(path.join(workspace, "negative-feature.ts"), 'export * from "./control/node_modules/@foss-earth/ui/probe.js";\n');
+writeFileSync(path.join(workspace, "negative-feature.ts"), 'export * from "./control/node_modules/@g-ai/3d-ui/probe.js";\n');
 guarded("declaration-negative.mjs", "declaration-negative.log", "tools");
 const receipt = {
   status: "isolated-installed-consumer-passed", package: manifest.name, version: manifest.version, archives, exportTargets,

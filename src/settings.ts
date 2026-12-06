@@ -1,6 +1,6 @@
 /** Common resource controls; the host registers these in its one SettingsRegistry. */
 import { MIB, rgba8Bytes } from "./bytes.js";
-import type { DerivedDefault, DeviceContext, ParameterSpec, ParameterUnit } from "@foss-earth/ui/settings";
+import type { DerivedDefault, DeviceContext, ParameterSpec, ParameterUnit } from "@g-ai/3d-ui/settings";
 
 export const IMAGE_RESOURCES_TAB = "scenes";
 const SCENES_TAB = IMAGE_RESOURCES_TAB;

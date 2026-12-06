@@ -12,7 +12,7 @@ The host creates one `createImageSessionBroker` and passes it to every image rep
 | `@foss-earth/images/browser` | The IndexedDB adapter (`openIndexedDbBackend`), the common file service, transfer and decode helpers, and RGBA readback. |
 | `@foss-earth/images/node` | JPEG and PNG codecs, orientation and colour normalization, linear-light helpers. See [bounded Node decoding](docs/node-codecs.md). |
 | `@foss-earth/images/shaders` | Shader source shared by image representations. |
-| `@foss-earth/images/settings` | Parameter specs and the resource forecast. Types come from [`@foss-earth/ui/settings`](https://github.com/foss-earth/ui). |
+| `@foss-earth/images/settings` | Parameter specs and the resource forecast. Types come from [`@g-ai/3d-ui/settings`](https://github.com/g-AI-org/3d-ui). |
 
 The root entry is pure. `createMediaStore` takes its open port explicitly.
 
@@ -98,7 +98,7 @@ The Node entry exports `sniffImage`, `readJpegMetadata`, `readGPano`, `decodeJpe
 
 ## Development
 
-The package has no `@foss-earth/*` dependencies; `@foss-earth/ui` is an optional peer used for types by `./settings`. It also works standalone, with the scripts in `package.json`:
+The package has no `@foss-earth/*` dependencies; `@g-ai/3d-ui` is an optional peer used for types by `./settings`. It also works standalone, with the scripts in `package.json`:
 
 ```sh
 npm install
