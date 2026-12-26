@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { DeviceContext } from "@g-ai/3d-ui/settings";
+import type { DeviceContext } from "@g-ai/tabs-ui/settings";
 import { createImageResourceParameters, imageResourceForecast, IMAGE_RESOURCE_SECTION_TITLES } from "./settings.js";
 import { MIB, rgba8Bytes } from "./bytes.js";
 
