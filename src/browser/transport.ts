@@ -106,10 +106,12 @@ export async function decodeImageFile(options: {
   file: EncodedImageFile;
   declared: { mimeType: ImageKind; width: number; height: number };
   priority: number; broker: ImageSessionBroker; scope: ImageOperationScope;
+  /** Only for decoders that apply the embedded orientation, with displayed dimensions declared. */
+  applyOrientation?: boolean;
   decode: (bytes: Uint8Array, mimeType: ImageKind) => Promise<ImageBitmap>;
 }): Promise<HeldDecodedImage> {
   const { file, declared, scope, broker } = options;
-  const problem = imageHeaderError(readImageHeader(file.bytes), declared, file.contentType);
+  const problem = imageHeaderError(readImageHeader(file.bytes, { applyOrientation: options.applyOrientation }), declared, file.contentType);
   if (problem) throw problem;
   const reservation = scope.reserve("decoded", 4 * declared.width * declared.height, "decoded image");
   const pixelHold: { release: (() => void) | null } = { release: null };

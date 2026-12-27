@@ -134,7 +134,9 @@ function exportFiles(value) {
 }
 exportFiles(manifest.exports);
 writeFileSync(path.join(workspace, "guard-policy.json"), JSON.stringify({
-  pure: ["@foss-earth/images"], node: ["@foss-earth/images", "jpeg-js"], settings: ["@foss-earth/images", "@g-ai/tabs-ui"], tools: [...installed.keys()],
+  pure: ["@foss-earth/images"], node: ["@foss-earth/images", "jpeg-js"],
+  // Only the settings entry imports tabs-ui, whose registry now uses its required UI peer.
+  settings: ["@foss-earth/images", "@g-ai/tabs-ui", "@g-ai/ui"], tools: [...installed.keys()],
 }, null, 2));
 for (const fixture of ["runtime-guard.mjs", "pure-consumer.mjs", "settings-runtime.mjs", "runtime-negative.mjs", "declaration-guard.mjs", "declaration-negative.mjs"]) {
   writeFileSync(path.join(workspace, fixture), readFileSync(path.join(root, "tests", "consumer", fixture)));

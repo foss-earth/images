@@ -1,5 +1,5 @@
 import { colourIsSrgb, type ImageColourMetadata } from "./color.js";
-import { readImageHeader, type ImageHeader } from "./headers.js";
+import { readImageHeader, type ImageHeader, type ImageHeaderOptions } from "./headers.js";
 
 /**
  * What a JPEG's or PNG's own bytes say about how to show it, read before it
@@ -138,8 +138,8 @@ function jpegFacts(bytes: Uint8Array, header: ImageHeader): EncodedImageFacts | 
 }
 
 /** The facts of a JPEG or PNG, or null when the bytes are neither or are cut short before the image data. */
-export async function readEncodedImageFacts(bytes: Uint8Array): Promise<EncodedImageFacts | null> {
-  const header = readImageHeader(bytes);
+export async function readEncodedImageFacts(bytes: Uint8Array, options?: ImageHeaderOptions): Promise<EncodedImageFacts | null> {
+  const header = readImageHeader(bytes, options);
   if (!header) return null;
   return header.kind === "image/png" ? pngFacts(bytes, header) : jpegFacts(bytes, header);
 }

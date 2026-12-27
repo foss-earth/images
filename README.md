@@ -48,6 +48,8 @@ GPU upload and staging adapters must reserve directly through the supplied `brok
 
 ## File service and decoding
 
+For flat photos, `readImageHeader` and `readEncodedImageFacts` accept `{ includeLocation: true }` to read valid EXIF GPS coordinates and an optional true-north bearing from the image. By default the header omits location. Passing `applyOrientation: true` to both discovery and `createImageFileService` (or `decodeImageFile`) accepts EXIF turns and mirrors and checks the displayed dimensions. Use it only with a decoder that applies the embedded orientation once. The defaults below continue to apply to prepared media.
+
 `createImageFileService` takes the broker, limits, priority, fetch, decode and optional saved files.
 
 - `obtain(file, declaredBytes, scope, onChunk?, priority?)` fetches and checks an image.

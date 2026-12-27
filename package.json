@@ -35,6 +35,8 @@
     }
   },
   "files": [
+    "src/**/*.ts",
+    "!src/**/*.test.ts",
     "dist",
     "node",
     "LICENSE",

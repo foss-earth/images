@@ -1,3 +1,6 @@
+import { readExif, type ImageLocation } from "./exif.js";
+export type { ImageLocation } from "./exif.js";
+
 /**
  * What a sphere file's own bytes say before it is decoded: its format by
  * signature, its pixel size from the header, and any EXIF orientation. The
@@ -14,6 +17,8 @@ export interface ImageHeader {
   height: number;
   /** EXIF orientation 1–8, or null when the file carries none. */
   orientation: number | null;
+  /** Present only when requested and both coordinates are valid. */
+  location?: ImageLocation;
 }
 
 /** An observed size disagreement, never a classification inferred from a message. */
@@ -54,37 +59,14 @@ export function sniffImageKind(bytes: Uint8Array): ImageKind | null {
   return null;
 }
 
-function exifOrientation(bytes: Uint8Array, start: number, end: number): number | null {
-  // "Exif\0\0", then a TIFF header.
-  if (end - start < 14 || String.fromCharCode(...bytes.subarray(start, start + 6)) !== "Exif\0\0") return null;
-  return tiffOrientation(bytes, start + 6, end);
+export interface ImageHeaderOptions {
+  includeLocation?: boolean;
+  /** For a decoder that applies EXIF once. Return the displayed dimensions and identity orientation. */
+  applyOrientation?: boolean;
 }
 
-/** JPEG and PNG both carry TIFF bytes; inspect the bounded original view. */
-function tiffOrientation(bytes: Uint8Array, tiff: number, end: number): number | null {
-  if (end - tiff < 8) return null;
-  if (!((bytes[tiff] === 0x49 && bytes[tiff + 1] === 0x49) || (bytes[tiff] === 0x4d && bytes[tiff + 1] === 0x4d))) return null;
-  const little = bytes[tiff] === 0x49;
-  const u16 = (at: number) => (little ? bytes[at] | (bytes[at + 1] << 8) : (bytes[at] << 8) | bytes[at + 1]);
-  const u32 = (at: number) => (little
-    ? (bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16)) + bytes[at + 3] * 0x1000000
-    : bytes[at] * 0x1000000 + ((bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]));
-  if (u16(tiff + 2) !== 42) return null;
-  const offset = u32(tiff + 4);
-  if (offset < 8) return null;
-  const ifd = tiff + offset;
-  if (ifd + 2 > end) return null;
-  const count = u16(ifd);
-  for (let entry = 0; entry < count; entry++) {
-    const at = ifd + 2 + entry * 12;
-    if (at + 12 > end) return null;
-    if (u16(at) === 0x0112 && u16(at + 2) === 3 && u32(at + 4) === 1) return u16(at + 8);
-  }
-  return null;
-}
-
-function jpegHeader(bytes: Uint8Array): ImageHeader | null {
-  let orientation: number | null = null;
+function jpegHeader(bytes: Uint8Array, includeLocation: boolean): ImageHeader | null {
+  let orientation: number | null = null, location: ImageLocation | undefined;
   let at = 2;
   while (at + 4 <= bytes.length) {
     if (bytes[at] !== 0xff) return null;
@@ -93,11 +75,15 @@ function jpegHeader(bytes: Uint8Array): ImageHeader | null {
     const length = (bytes[at + 2] << 8) | bytes[at + 3];
     const body = at + 4;
     if (length < 2 || at + 2 + length > bytes.length) return null;
-    if (marker === 0xe1) orientation = exifOrientation(bytes, body, at + 2 + length) ?? orientation;
+    if (marker === 0xe1 && length >= 8 && String.fromCharCode(...bytes.subarray(body, body + 6)) === "Exif\0\0") {
+      const exif = readExif(bytes, body + 6, at + 2 + length, includeLocation);
+      orientation = exif.orientation ?? orientation;
+      location ??= exif.location;
+    }
     // SOF0–SOF15, except DHT (C4), JPG (C8) and DAC (CC).
     if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
       if (length < 7) return null;
-      return { kind: "image/jpeg", height: (bytes[body + 1] << 8) | bytes[body + 2], width: (bytes[body + 3] << 8) | bytes[body + 4], orientation };
+      return { kind: "image/jpeg", height: (bytes[body + 1] << 8) | bytes[body + 2], width: (bytes[body + 3] << 8) | bytes[body + 4], orientation, ...(location ? { location } : {}) };
     }
     if (marker === 0xda) return null;
     at += 2 + length;
@@ -105,11 +91,11 @@ function jpegHeader(bytes: Uint8Array): ImageHeader | null {
   return null;
 }
 
-function pngHeader(bytes: Uint8Array): ImageHeader | null {
+function pngHeader(bytes: Uint8Array, includeLocation: boolean): ImageHeader | null {
   if (bytes.length < 33 || String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR") return null;
   const u32 = (at: number) => bytes[at] * 0x1000000 + ((bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]);
   if (u32(8) !== 13) return null;
-  let orientation: number | null = null;
+  let orientation: number | null = null, location: ImageLocation | undefined;
   // An eXIf chunk may carry an orientation too.
   let at = 8;
   while (at + 12 <= bytes.length) {
@@ -118,20 +104,24 @@ function pngHeader(bytes: Uint8Array): ImageHeader | null {
     // Never allocate or inspect a chunk beyond the bytes actually received.
     if (length > bytes.length - at - 12) return null;
     if (type === "eXIf") {
-      orientation = tiffOrientation(bytes, at + 8, at + 8 + length);
+      const exif = readExif(bytes, at + 8, at + 8 + length, includeLocation);
+      orientation = exif.orientation ?? orientation;
+      location ??= exif.location;
     }
     if (type === "IDAT" || type === "IEND") break;
     at += 12 + length;
   }
-  return { kind: "image/png", width: u32(16), height: u32(20), orientation };
+  return { kind: "image/png", width: u32(16), height: u32(20), orientation, ...(location ? { location } : {}) };
 }
 
 /** The header of a JPEG or PNG, or null when the bytes are neither or are cut short. */
-export function readImageHeader(bytes: Uint8Array): ImageHeader | null {
+export function readImageHeader(bytes: Uint8Array, options: ImageHeaderOptions = {}): ImageHeader | null {
   const kind = sniffImageKind(bytes);
-  if (kind === "image/jpeg") return jpegHeader(bytes);
-  if (kind === "image/png") return pngHeader(bytes);
-  return null;
+  const header = kind === "image/jpeg" ? jpegHeader(bytes, !!options.includeLocation)
+    : kind === "image/png" ? pngHeader(bytes, !!options.includeLocation) : null;
+  const turn = header?.orientation;
+  if (!header || !options.applyOrientation || !turn || turn < 2 || turn > 8) return header;
+  return { ...header, orientation: 1, ...(turn >= 5 ? { width: header.height, height: header.width } : {}) };
 }
 
 /**

@@ -29,6 +29,8 @@ export function createImageFileService(options: {
   limits(): ImageTransferLimits;
   priority(): number;
   fetch: typeof fetch;
+  /** Only for decoders that apply the embedded orientation, with displayed dimensions declared. */
+  applyOrientation?: boolean;
   decode(bytes: Uint8Array, mimeType: ImageFile["mimeType"]): Promise<ImageBitmap>;
   cache?: { files: SavedFiles; settled(): Promise<void> } | null;
 }): HeaderInferredImageFileService {
@@ -59,7 +61,7 @@ export function createImageFileService(options: {
     void Promise.resolve().then(() => cache.settled()).then(finish, finish);
   };
   function inspect(request: HeaderImageRequest, bytes: Uint8Array, contentType: string | null): { file: ImageFile; header: ImageHeader } | Error {
-    const header = readImageHeader(bytes);
+    const header = readImageHeader(bytes, { applyOrientation: options.applyOrientation });
     if (!header) return new Error(`is not a readable JPEG or PNG${request.mimeType ? ` (declared ${request.mimeType})` : ""}`);
     const file: ImageFile = { url: request.url, width: request.width, height: request.height, mimeType: request.mimeType ?? header.kind };
     const problem = imageHeaderError(header, file, contentType);
@@ -120,7 +122,7 @@ export function createImageFileService(options: {
       return obtain(file, declaredBytes, scope, receivedChunk, priority);
     },
     async decode(file, declared, scope, priority = options.priority()) {
-      try { return await decodeImageFile({ file, declared, priority, broker: options.broker, scope, decode: options.decode }); }
+      try { return await decodeImageFile({ file, declared, priority, broker: options.broker, scope, decode: options.decode, applyOrientation: options.applyOrientation }); }
       catch (error) {
         const origin = files.get(file);
         if (origin?.kept && scope.isCurrent() && error instanceof ImageDecodeFailure) cache?.files.forget(origin.url);
